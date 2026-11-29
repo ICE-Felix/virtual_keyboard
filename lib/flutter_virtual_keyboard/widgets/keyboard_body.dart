@@ -62,7 +62,7 @@ class _KeyboardBodyState extends State<KeyboardBody> {
   void _removeInsets(KeyboardViewInsetsState? insetsState) {
     if (insetsState == null) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      widget.insetsState![ObjectKey(this)] = null;
+      insetsState[ObjectKey(this)] = null;
     });
   }
 

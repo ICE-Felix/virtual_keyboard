@@ -1,3 +1,44 @@
+## 0.1.1
+
+- Fixed the keyboard closing and the whole body being rebuilt from scratch
+  whenever the parent of `VirtualKeyboardScaffold` rebuilt.
+- Fixed backspace deleting half of an emoji or only the combining mark of a
+  letter; it now deletes one whole character.
+- Fixed `VirtualKeyboardInput(initialValue: ...)` always failing an assertion.
+- Fixed a `VirtualKeyboardInput` without its own controller losing the typed
+  text whenever its parent rebuilt; the default controllers are now kept for
+  the lifetime of the field and disposed with it.
+- Fixed a crash when a key was pressed for a controller that never had a
+  caret, or whose scroll controller was not attached, and the text jumping to
+  its end after every key even when typing in the middle.
+- Fixed every mounted `VirtualKeyboardScaffold` (for example one per route)
+  opening its own keyboard for the same focused field.
+- Fixed the key layout being mirrored in right-to-left locales.
+- Fixed the keyboard covering the bottom of the body on devices with a bottom
+  safe area (home indicator).
+- `VirtualKeyboardScaffold.extendBody` and `extendBodyBehindAppBar` are now
+  passed on to the `Scaffold`; they were ignored.
+- `VirtualKeyboardScaffold.maxKeysOnKeyboards` below 10 now fails with a clear
+  assertion instead of one deep inside the keyboard; its documentation now
+  says what it is (the width of the key grid).
+- Keys are announced by screen readers as buttons, with names for backspace,
+  shift, caps lock, space and the layout switch.
+- Fixed listeners, controllers and the overlay entry of the keyboard not being
+  released when the keyboard closed.
+- Documentation: class docs for `VirtualKeyboardScaffold`,
+  `VirtualKeyboardInput` and `VirtualKeyboardStyle`, install and usage in the
+  README, corrected texts copied from other packages.
+
+### Changed
+
+- Virtual keys now edit the field the way a hardware keyboard does:
+  `inputFormatters`, `maxLength` and `readOnly` are honoured and `onChanged`
+  is called. Before, key presses bypassed all of them.
+- The numeric layout gained a backspace key.
+- The pressed key is no longer highlighted while a field with
+  `obscureText: true` is focused, so that passwords cannot be read off the
+  keyboard.
+
 ## 0.1.0
 
 - Replaced the deprecated `ThemeData.dialogBackgroundColor` with

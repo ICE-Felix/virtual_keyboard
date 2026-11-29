@@ -72,7 +72,7 @@ enum VirtualKeyboardKey {
         [seven, eight, nine],
         [four, five, six],
         [one, two, three],
-        [zero, numericKey],
+        [zero, numericKey, backspace],
       ];
 }
 

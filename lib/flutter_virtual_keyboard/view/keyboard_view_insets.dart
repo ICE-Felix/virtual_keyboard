@@ -84,8 +84,8 @@ class KeyboardViewInsetsQuery extends InheritedWidget {
       return result;
     }
     throw FlutterError(
-        'MathKeyboardViewInsetsQuery.of() called with a context that does not '
-        'contain a MathKeyboardViewInsetsQuery.');
+        'KeyboardViewInsetsQuery.of() called with a context that does not '
+        'contain a KeyboardViewInsetsQuery.');
   }
 
   static bool virtualKeyboardShowingIn(BuildContext context) {
