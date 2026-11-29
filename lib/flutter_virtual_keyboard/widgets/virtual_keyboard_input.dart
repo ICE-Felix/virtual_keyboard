@@ -22,6 +22,11 @@ import 'package:flutter_virtual_keyboard/virtual_keyboard.dart';
 /// Most properties of [TextFormField] are available in this widget, allowing
 /// for extensive customization of the input field's appearance and behavior.
 ///
+/// This widget must be placed below a [VirtualKeyboardScaffold], which owns
+/// and shows the keyboard. Text typed with the virtual keys goes through the
+/// field like text from a hardware keyboard: [inputFormatters], [maxLength]
+/// and [readOnly] are honoured and [onChanged] is called.
+///
 /// See also:
 ///
 ///  * [TextFormField], which is the underlying widget being wrapped.
@@ -33,7 +38,11 @@ class VirtualKeyboardInput extends StatelessWidget {
   /// Controls the scrolling of the input field.
   final ScrollController scrollController;
 
-  /// Defines the keyboard focus for this widget.
+  /// Currently ignored.
+  ///
+  /// The field always uses the [VirtualKeyboardFocusNode] it creates itself,
+  /// because the keyboard recognises its fields by that node. To drive the
+  /// focus of a field, build it with [VirtualKeyboardFocusable] instead.
   final FocusNode? focusNode;
 
   /// The decoration to show around the text field.
@@ -160,6 +169,9 @@ class VirtualKeyboardInput extends StatelessWidget {
   final InputCounterWidgetBuilder? buildCounter;
 
   /// The initial value of the text field.
+  ///
+  /// Only used when no [inputController] is given; a given controller already
+  /// carries its own text.
   final String? initialValue;
 
   /// An optional method that validates an input. Returns an error string to display if the input is invalid, or null otherwise.
@@ -217,12 +229,35 @@ class VirtualKeyboardInput extends StatelessWidget {
     this.initialValue,
     this.validator,
     this.onSaved,
-  })  : inputController = inputController ?? TextEditingController(),
+  })  : _ownsInputController = inputController == null,
+        _ownsScrollController = scrollController == null,
+        inputController =
+            inputController ?? TextEditingController(text: initialValue),
         scrollController = scrollController ?? ScrollController();
+
+  /// Whether the caller left [inputController] out, in which case the field
+  /// keeps one controller of its own across rebuilds.
+  final bool _ownsInputController;
+
+  /// Whether the caller left [scrollController] out.
+  final bool _ownsScrollController;
 
   @override
   Widget build(BuildContext context) {
+    return _InputControllers(
+      input: this,
+      builder: _buildField,
+    );
+  }
+
+  Widget _buildField(
+    TextEditingController inputController,
+    ScrollController scrollController,
+  ) {
     return VirtualKeyboardFocusable(
+      // A different controller needs a fresh focus node, because the keyboard
+      // reads the controllers from it.
+      key: ObjectKey(inputController),
       textEditingController: inputController,
       scrollController: scrollController,
       builder: (focusNode) {
@@ -271,12 +306,56 @@ class VirtualKeyboardInput extends StatelessWidget {
           mouseCursor: mouseCursor,
           buildCounter: buildCounter,
           scrollController: scrollController,
-          initialValue: initialValue,
           validator: validator,
           onSaved: onSaved,
           keyboardType: TextInputType.none,
         );
       },
     );
+  }
+}
+
+/// Keeps the controllers of a [VirtualKeyboardInput] stable across rebuilds.
+///
+/// [VirtualKeyboardInput] creates default controllers in its constructor, so a
+/// parent rebuild would otherwise hand the field new, empty ones and lose the
+/// typed text. The controllers of the first build are kept and disposed here.
+class _InputControllers extends StatefulWidget {
+  const _InputControllers({required this.input, required this.builder});
+
+  final VirtualKeyboardInput input;
+  final Widget Function(TextEditingController, ScrollController) builder;
+
+  @override
+  State<_InputControllers> createState() => _InputControllersState();
+}
+
+class _InputControllersState extends State<_InputControllers> {
+  TextEditingController? _ownedInputController;
+  ScrollController? _ownedScrollController;
+
+  @override
+  void dispose() {
+    _ownedInputController?.dispose();
+    _ownedScrollController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final input = widget.input;
+    final TextEditingController inputController;
+    if (input._ownsInputController) {
+      inputController = _ownedInputController ??= input.inputController;
+    } else {
+      inputController = input.inputController;
+    }
+    final ScrollController scrollController;
+    if (input._ownsScrollController) {
+      scrollController = _ownedScrollController ??= input.scrollController;
+    } else {
+      scrollController = input.scrollController;
+    }
+    return widget.builder(inputController, scrollController);
   }
 }

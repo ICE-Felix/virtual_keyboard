@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_virtual_keyboard/src/focused_editable_text.dart';
 import 'package:flutter_virtual_keyboard/virtual_keyboard.dart';
 
 extension VirtualKeyboardActionHandler on VirtualKeyboardController {
@@ -27,9 +28,17 @@ extension VirtualKeyboardActionHandler on VirtualKeyboardController {
     }
   }
 
+  /// The selection to edit; a controller that never had a caret (an invalid
+  /// selection) is edited at the end of its text.
+  TextSelection get _selection {
+    final selection = textEditingController.selection;
+    if (selection.isValid) return selection;
+    return TextSelection.collapsed(offset: textEditingController.text.length);
+  }
+
   void _handleBackspace() {
     final text = textEditingController.text;
-    final selection = textEditingController.selection;
+    final selection = _selection;
     String newText = text;
     int cursorPosition = selection.start;
 
@@ -37,9 +46,12 @@ extension VirtualKeyboardActionHandler on VirtualKeyboardController {
       newText = text.replaceRange(selection.start, selection.end, '');
       cursorPosition = selection.start;
     } else if (selection.start > 0) {
-      newText = text.substring(0, selection.start - 1) +
-          text.substring(selection.start);
-      cursorPosition = selection.start - 1;
+      // Delete a whole grapheme cluster (an emoji, a letter with its
+      // combining marks), never a part of one.
+      final before =
+          text.substring(0, selection.start).characters.skipLast(1).string;
+      newText = before + text.substring(selection.start);
+      cursorPosition = before.length;
     }
 
     _updateTextController(newText, cursorPosition);
@@ -51,7 +63,7 @@ extension VirtualKeyboardActionHandler on VirtualKeyboardController {
 
   void _insertText(String value) {
     final text = textEditingController.text;
-    final selection = textEditingController.selection;
+    final selection = _selection;
     final newText = text.replaceRange(selection.start, selection.end, value);
     final cursorPosition = selection.start + value.length;
 
@@ -62,19 +74,38 @@ extension VirtualKeyboardActionHandler on VirtualKeyboardController {
     String text,
     int cursorPosition,
   ) {
-    textEditingController.value = TextEditingValue(
+    final value = TextEditingValue(
       text: text,
       selection:
           TextSelection.collapsed(offset: cursorPosition.clamp(0, text.length)),
     );
 
-    if (scrollController != null) {
+    // Route the edit through the focused field, so that it applies its input
+    // formatters and length limit and reports the change like a hardware
+    // keyboard would.
+    final editableText = focusedEditableTextFor(textEditingController);
+    if (editableText != null) {
+      if (editableText.widget.readOnly) return;
+      editableText.userUpdateTextEditingValue(
+        value,
+        SelectionChangedCause.keyboard,
+      );
+      return;
+    }
+
+    textEditingController.value = value;
+
+    // A field without an EditableText does not reveal the caret itself, so
+    // follow the text when typing at its end.
+    final scrollController = this.scrollController;
+    if (scrollController != null && cursorPosition >= text.length) {
       Future.delayed(
         const Duration(
           milliseconds: 5,
         ),
         () {
-          scrollController!.jumpTo(scrollController!.position.maxScrollExtent);
+          if (!scrollController.hasClients) return;
+          scrollController.jumpTo(scrollController.position.maxScrollExtent);
         },
       );
     }

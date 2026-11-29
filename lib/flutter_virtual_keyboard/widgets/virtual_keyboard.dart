@@ -60,9 +60,17 @@ class _VirtualKeyboardState extends State<VirtualKeyboard> {
     widget.configurationController.addListener(_onConfigurationChanged);
   }
 
+  @override
+  void dispose() {
+    widget.configurationController.removeListener(_onConfigurationChanged);
+    virtualKeyboardController.dispose();
+    super.dispose();
+  }
+
   void _onConfigurationChanged() {
     if (mounted) {
       setState(() {
+        virtualKeyboardController.dispose();
         virtualKeyboardController = VirtualKeyboardController(
           textEditingController:
               widget.configurationController.textEditingController,
@@ -77,7 +85,8 @@ class _VirtualKeyboardState extends State<VirtualKeyboard> {
     if (oldWidget.configurationController.textEditingController !=
             widget.configurationController.textEditingController ||
         oldWidget.configurationController != widget.configurationController) {
-      // oldWidget.configurationController.removeListener(_onConfigurationChanged);
+      oldWidget.configurationController.removeListener(_onConfigurationChanged);
+      widget.configurationController.addListener(_onConfigurationChanged);
       virtualKeyboardController.dispose();
       if (mounted) {
         virtualKeyboardController = VirtualKeyboardController(
@@ -110,14 +119,16 @@ class _VirtualKeyboardState extends State<VirtualKeyboard> {
             child: Material(
               type: MaterialType.transparency,
               child: TextFieldTapRegion(
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(
-                    height: widget.maxHeight ??
-                        MediaQuery.of(context).size.height * 0.3,
-                    child: KeyboardBody(
-                      insetsState: widget.insetsState,
-                      slideAnimation: curvedSlideAnimation,
+                // The body reports the height it covers, which includes the
+                // bottom safe area below the keys.
+                child: KeyboardBody(
+                  insetsState: widget.insetsState,
+                  slideAnimation: curvedSlideAnimation,
+                  child: SafeArea(
+                    top: false,
+                    child: SizedBox(
+                      height: widget.maxHeight ??
+                          MediaQuery.of(context).size.height * 0.3,
                       child: Padding(
                         padding: widget.keyboardPadding,
                         child: Container(

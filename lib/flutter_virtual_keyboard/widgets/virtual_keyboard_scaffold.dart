@@ -2,6 +2,16 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_virtual_keyboard/virtual_keyboard.dart';
 
+/// A [Scaffold] that shows an on-screen virtual keyboard for the fields
+/// inside its [body].
+///
+/// The scaffold opens the keyboard when a [VirtualKeyboardInput] (or a custom
+/// field built with [VirtualKeyboardFocusable]) below it gains focus, closes
+/// it when the focus leaves, and resizes its [body] so that the keyboard does
+/// not cover the content. Apart from the keyboard options
+/// ([keyboardDecorations], [maxKeysOnKeyboards], [maxHeightOfKeyboards],
+/// [keyPadding], [keyboardPadding]) it takes the same parameters as
+/// [Scaffold] and forwards them unchanged.
 class VirtualKeyboardScaffold extends StatelessWidget {
   /// The decorations to apply to the virtual keyboard.
   ///
@@ -9,7 +19,11 @@ class VirtualKeyboardScaffold extends StatelessWidget {
   /// such as the background color, border, and padding of the keys.
   final VirtualKeyboardStyle? keyboardDecorations;
 
-  /// The maximum number of keys that can be displayed on the virtual keyboards.
+  /// The width of the key grid, measured in keys: every row of the keyboard
+  /// is centred in a row that is this many keys wide.
+  ///
+  /// Must be at least 10, the length of the longest row of the built-in
+  /// layouts. Larger values make the keys narrower. Defaults to 10.
   final int maxKeysOnKeyboards;
 
   /// The maximum height of the virtual keyboards.
@@ -123,14 +137,10 @@ class VirtualKeyboardScaffold extends StatelessWidget {
   /// To close the drawer, use either [ScaffoldState.closeDrawer], [Navigator.pop]
   /// or press the escape key on the keyboard.
   ///
-  /// {@tool dartpad}
-  /// To disable the drawer edge swipe on mobile, set the
-  /// [Scaffold.drawerEnableOpenDragGesture] to false. Then, use
+  /// To disable the drawer edge swipe on mobile, set
+  /// [drawerEnableOpenDragGesture] to false. Then, use
   /// [ScaffoldState.openDrawer] to open the drawer and [Navigator.pop] to close
   /// it.
-  ///
-  /// ** See code in examples/api/lib/material/scaffold/scaffold.drawer.0.dart **
-  /// {@end-tool}
   final Widget? drawer;
 
   /// Optional callback that is called when the [Scaffold.drawer] is opened or closed.
@@ -147,14 +157,9 @@ class VirtualKeyboardScaffold extends StatelessWidget {
   /// To close the drawer, use either [ScaffoldState.closeEndDrawer], [Navigator.pop]
   /// or press the escape key on the keyboard.
   ///
-  /// {@tool dartpad}
-  /// To disable the drawer edge swipe, set the
-  /// [Scaffold.endDrawerEnableOpenDragGesture] to false. Then, use
-  /// [ScaffoldState.openEndDrawer] to open the drawer and [Navigator.pop] to
-  /// close it.
-  ///
-  /// ** See code in examples/api/lib/material/scaffold/scaffold.end_drawer.0.dart **
-  /// {@end-tool}
+  /// To disable the drawer edge swipe, set [endDrawerEnableOpenDragGesture]
+  /// to false. Then, use [ScaffoldState.openEndDrawer] to open the drawer and
+  /// [Navigator.pop] to close it.
   final Widget? endDrawer;
 
   /// Optional callback that is called when the [Scaffold.endDrawer] is opened or closed.
@@ -233,7 +238,10 @@ class VirtualKeyboardScaffold extends StatelessWidget {
   /// [AppBar.primary], is true.
   final bool primary;
 
-  /// {@macro flutter.material.DrawerController.dragStartBehavior}
+  /// Determines the way that drag start behavior is handled for the drawers.
+  ///
+  /// Defaults to [DragStartBehavior.start]. See
+  /// [DrawerController.dragStartBehavior] for details.
   final DragStartBehavior drawerDragStartBehavior;
 
   /// The width of the area within which a horizontal swipe will open the
@@ -281,10 +289,11 @@ class VirtualKeyboardScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return KeyboardViewInsets(
       child: Scaffold(
+        extendBody: extendBody ?? false,
+        extendBodyBehindAppBar: extendBodyBehindAppBar ?? false,
         appBar: appBar,
         body: Builder(builder: (context) {
           return VirtualKeyboardManager(
-            key: UniqueKey(),
             maxKeys: maxKeysOnKeyboards,
             keyPadding: keyPadding,
             keyboardPadding: keyboardPadding,
@@ -348,5 +357,9 @@ class VirtualKeyboardScaffold extends StatelessWidget {
     this.drawerEnableOpenDragGesture = true,
     this.endDrawerEnableOpenDragGesture = true,
     this.restorationId,
-  });
+  }) : assert(
+          maxKeysOnKeyboards >= 10,
+          'maxKeysOnKeyboards is the width of the key grid and must be at '
+          'least 10, the length of the longest keyboard row.',
+        );
 }

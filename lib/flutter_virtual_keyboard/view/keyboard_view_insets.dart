@@ -50,6 +50,11 @@ class KeyboardViewInsetsState extends State<KeyboardViewInsets> {
       bottomInset: _bottomInset,
       child: MediaQuery(
         data: mediaQueryData.copyWith(
+          // The keyboard covers the bottom safe area, as the system keyboard
+          // does, so the body must not reserve that space a second time.
+          padding: mediaQueryData.padding.copyWith(
+            bottom: max(0.0, mediaQueryData.padding.bottom - _bottomInset),
+          ),
           viewInsets: mediaQueryData.viewInsets.copyWith(
             bottom: max(
               _bottomInset,
@@ -84,8 +89,8 @@ class KeyboardViewInsetsQuery extends InheritedWidget {
       return result;
     }
     throw FlutterError(
-        'MathKeyboardViewInsetsQuery.of() called with a context that does not '
-        'contain a MathKeyboardViewInsetsQuery.');
+        'KeyboardViewInsetsQuery.of() called with a context that does not '
+        'contain a KeyboardViewInsetsQuery.');
   }
 
   static bool virtualKeyboardShowingIn(BuildContext context) {

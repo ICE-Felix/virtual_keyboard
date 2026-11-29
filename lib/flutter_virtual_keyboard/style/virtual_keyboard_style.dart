@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 
+/// The look of the virtual keyboard: the colours and text style of its keys
+/// and the decorations of the keys and of the keyboard panel.
+///
+/// Pass an instance to `VirtualKeyboardScaffold.keyboardDecorations`. Every
+/// value that is left out falls back to the ambient [Theme]; the keyboard
+/// binds the style to its [BuildContext] with [setBuildContext] before
+/// reading those fallbacks.
 class VirtualKeyboardStyle {
   final Color? _backgroundColor;
   final TextStyle? _keysTextStyle;

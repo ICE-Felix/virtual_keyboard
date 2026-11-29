@@ -26,7 +26,9 @@ class VirtualKeyboardRowWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
+    // The key layout is a physical arrangement, not text: it must not be
+    // mirrored in right-to-left locales.
+    return Row(textDirection: TextDirection.ltr, children: [
       Expanded(flex: _paddingFlex, child: Container()),
       if (_hasExtraPadding) Expanded(flex: 1, child: Container()),
       ...List<Widget>.generate(keys.length, (i) {
