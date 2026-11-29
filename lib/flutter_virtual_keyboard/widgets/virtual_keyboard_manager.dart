@@ -27,29 +27,58 @@ class _VirtualKeyboardManagerState extends State<VirtualKeyboardManager> {
   KeyboardConfigController? _keyboardController;
   OverlayEntry? _overlayEntry;
 
+  /// Every mounted manager, oldest first. Used to pick the single manager
+  /// that opens the keyboard for a focused field.
+  static final List<_VirtualKeyboardManagerState> _mounted = [];
+
   @override
   void initState() {
     super.initState();
+    _mounted.add(this);
     FocusManager.instance.addListener(_onFocusChanged);
   }
 
   @override
+  void didUpdateWidget(VirtualKeyboardManager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The open keyboard reads its configuration from this widget. The overlay
+    // cannot be marked dirty while this build is running.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _overlayEntry?.markNeedsBuild();
+    });
+  }
+
+  @override
   void dispose() {
+    _mounted.remove(this);
     FocusManager.instance.removeListener(_onFocusChanged);
     _closeKeyboard();
     _keyboardController?.dispose();
     super.dispose();
   }
 
-  /// Whether [node] belongs to a field below this manager. Other managers
-  /// (for example on another route) handle their own fields.
-  bool _owns(FocusNode node) {
+  /// Whether [node] belongs to a field below this manager.
+  bool _contains(FocusNode node) {
     var isDescendant = false;
     node.context?.visitAncestorElements((ancestor) {
       isDescendant = ancestor == context;
       return !isDescendant;
     });
     return isDescendant;
+  }
+
+  /// Whether this manager opens the keyboard for [node], so that exactly one
+  /// keyboard shows when several managers are mounted (one per route).
+  ///
+  /// The innermost manager above the field wins. A field above every manager
+  /// (in an app bar, a bottom sheet or a dialog) is served by the manager
+  /// mounted last, which is the one on the topmost route.
+  bool _owns(FocusNode node) {
+    final containing = _mounted.where((manager) => manager._contains(node));
+    if (containing.isNotEmpty) {
+      return identical(containing.last, this);
+    }
+    return identical(_mounted.last, this);
   }
 
   void _onFocusChanged() {

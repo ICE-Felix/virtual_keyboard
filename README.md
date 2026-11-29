@@ -61,8 +61,12 @@ class _NamePageState extends State<NamePage> {
 
 - A `VirtualKeyboardInput` must be placed below a `VirtualKeyboardScaffold`.
   The scaffold owns the keyboard; a field outside of one never gets a keyboard.
-- Create the `TextEditingController` (and `ScrollController`) in a `State` and
-  pass them in, as in the example, so that the text survives rebuilds.
+- A field in the scaffold's app bar, bottom sheet or in a dialog also gets the
+  keyboard of the topmost scaffold.
+- When you pass your own `TextEditingController` (or `ScrollController`),
+  create it in a `State`, as in the example. A controller created inside
+  `build` is a new one on every rebuild, and the field loses focus. Without a
+  controller the field keeps one of its own.
 - Text typed with the virtual keys goes through the field like text from a
   hardware keyboard: `inputFormatters`, `maxLength` and `readOnly` are
   honoured and `onChanged` is called.

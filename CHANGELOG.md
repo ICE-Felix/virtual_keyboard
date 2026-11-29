@@ -12,10 +12,13 @@
   caret, or whose scroll controller was not attached, and the text jumping to
   its end after every key even when typing in the middle.
 - Fixed every mounted `VirtualKeyboardScaffold` (for example one per route)
-  opening its own keyboard for the same focused field.
+  opening its own keyboard for the same focused field. The scaffold that
+  contains the field opens it; a field in an app bar, a bottom sheet or a
+  dialog is served by the topmost scaffold.
 - Fixed the key layout being mirrored in right-to-left locales.
 - Fixed the keyboard covering the bottom of the body on devices with a bottom
-  safe area (home indicator).
+  safe area (home indicator). While the keyboard is open the body's
+  `MediaQuery.padding.bottom` is zero, as with the system keyboard.
 - `VirtualKeyboardScaffold.extendBody` and `extendBodyBehindAppBar` are now
   passed on to the `Scaffold`; they were ignored.
 - `VirtualKeyboardScaffold.maxKeysOnKeyboards` below 10 now fails with a clear
@@ -28,6 +31,12 @@
 - Documentation: class docs for `VirtualKeyboardScaffold`,
   `VirtualKeyboardInput` and `VirtualKeyboardStyle`, install and usage in the
   README, corrected texts copied from other packages.
+
+- A change to the keyboard height, padding or style of an open keyboard now
+  applies immediately.
+- Package metadata: description, `issue_tracker`, `topics`; the Flutter
+  constraint now states the real minimum, `>=3.24.0` (already implied by the
+  Dart `^3.5.3` constraint).
 
 ### Changed
 
